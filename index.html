@@ -46,9 +46,9 @@ falaq:basmala+"قل أعوذ برب الفلق من شر ما خلق ومن شر
 nas:basmala+"قل أعوذ برب الناس ملك الناس إله الناس من شر الوسواس الخناس الذي يوسوس في صدور الناس من الجنة والناس"
 };
 let target=surahs.fatiha.split(' ');
-let r,finalText='',listening=false,hidden=false;
+let r,finalText='',interimText='',listening=false,hidden=false;
 function toggleHide(){hidden=!hidden;hideBtn.innerText=hidden?'👀 إظهار النص':'🙈 إخفاء النص';draw()}
-function changeSurah(){stop();finalText='';target=surahs[surah.value].split(' ');text.innerText='اضغط ابدأ وسمّع...';draw()}
+function changeSurah(){stop();finalText='';interimText='';target=surahs[surah.value].split(' ');text.innerText='اضغط ابدأ وسمّع...';draw()}
 function norm(w){return w.replace(/[ً-ٰٟ]/g,'').replace(/[إأآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ص/g,'س').replace(/ض/g,'د').replace(/ذ/g,'ز').replace(/ث/g,'س').replace(/ظ/g,'ز').replace(/[^؀-ۿ]/g,'').replace(/^ال/,'').replace(/^وال/,'و')}
 function lev(a,b){
 let m=[];
@@ -63,7 +63,7 @@ if(a==b||a=='و'+b||b=='و'+a)return true;
 return lev(a,b)<=(b.length>=5?2:1);
 }
 function draw(){
-let spoken=finalText.split(/\s+/).map(norm).filter(Boolean);
+let spoken=(finalText+' '+interimText).split(/\s+/).map(norm).filter(Boolean);
 let pos=0,html='',good=0;
 target.forEach(w=>{
 let n=norm(w),found=-1;
@@ -79,13 +79,15 @@ draw();
 function start(){
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR){text.innerText='المتصفح هذا ما يدعمش الميكروفون، جرّب كروم';return}
-finalText='';listening=true;text.innerText='نسمع فيك... سمّع';draw();
-r=new SR();r.lang='ar-SA';r.continuous=true;r.interimResults=false;
+finalText='';interimText='';listening=true;text.innerText='نسمع فيك... سمّع';draw();
+r=new SR();r.lang='ar-SA';r.continuous=true;r.interimResults=true;
 r.onresult=e=>{
+interimText='';
 for(let i=e.resultIndex;i<e.results.length;i++){
 if(e.results[i].isFinal)finalText+=e.results[i][0].transcript+' ';
+else interimText+=e.results[i][0].transcript+' ';
 }
-text.innerText=hidden?'نسمع فيك... كمل':('سمعتك تقول: '+finalText);draw();
+text.innerText=hidden?'نسمع فيك... كمل':('سمعتك تقول: '+finalText+interimText);draw();
 };
 r.onend=()=>{if(listening){try{r.start()}catch(e){}}};
 r.onerror=()=>{};
