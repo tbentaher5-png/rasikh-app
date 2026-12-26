@@ -34,7 +34,7 @@ select{background:#e8f0ec;color:#073b2a;text-align:center}
 <script>
 const names=["الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس","هود","يوسف","الرعد","إبراهيم","الحجر","النحل","الإسراء","الكهف","مريم","طه","الأنبياء","الحج","المؤمنون","النور","الفرقان","الشعراء","النمل","القصص","العنكبوت","الروم","لقمان","السجدة","الأحزاب","سبأ","فاطر","يس","الصافات","ص","الزمر","غافر","فصلت","الشورى","الزخرف","الدخان","الجاثية","الأحقاف","محمد","الفتح","الحجرات","ق","الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد","المجادلة","الحشر","الممتحنة","الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم","الملك","القلم","الحاقة","المعارج","نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلات","النبأ","النازعات","عبس","التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد","الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات","القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر","المسد","الإخلاص","الفلق","الناس"];
 names.forEach((n,i)=>{let o=document.createElement('option');o.value=i+1;o.text=(i+1)+'. سورة '+n;surah.appendChild(o)});
-let target=[],r,baseText='',sessionText='',listening=false,hidden=false;
+let target=[],r,baseText='',sessionText='',listening=false,hidden=false,started=false;
 function toggleHide(){hidden=!hidden;hideBtn.innerText=hidden?'👀 إظهار النص':'🙈 إخفاء النص';draw()}
 async function loadSurah(){
 stop();baseText='';sessionText='';target=[];
@@ -42,8 +42,7 @@ ayah.innerText='⏳ نحملوا في السورة...';score.innerText='';text.i
 try{
 let res=await fetch('https://api.alquran.cloud/v1/surah/'+surah.value+'/quran-simple-clean');
 let data=await res.json();
-let txt=data.data.ayahs.map(a=>a.text).join(' ');
-target=txt.split(/\s+/).filter(Boolean);
+target=data.data.ayahs.map(a=>a.text).join(' ').split(/\s+/).filter(Boolean);
 draw();
 }catch(e){ayah.innerText='ما قدرناش نحملوا السورة، تأكد من النت وبدل السورة ورجعها'}
 }
@@ -95,9 +94,9 @@ function start(){
 if(!target.length){text.innerText='استنى السورة تحمل قبل';return}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR){text.innerText='المتصفح هذا ما يدعمش الميكروفون، جرّب كروم';return}
-baseText='';sessionText='';listening=true;text.innerText='⏳ استنى شوية...';draw();
+baseText='';sessionText='';listening=true;started=false;text.innerText='⏳ استنى شوية...';draw();
 r=new SR();r.lang='ar-SA';r.continuous=true;r.interimResults=true;
-r.onstart=()=>{text.innerText='✅ توا سمّع'};
+r.onstart=()=>{if(!started){started=true;text.innerText='✅ توا سمّع'}};
 r.onresult=e=>{
 sessionText=e.results[e.results.length-1][0].transcript+' ';
 if(!hidden)text.innerText='سمعتك تقول: '+baseText+sessionText;
@@ -113,4 +112,4 @@ function stop(){listening=false;if(r)r.stop()}
 loadSurah();
 </script>
 </body>
-</html>io
+</html>
