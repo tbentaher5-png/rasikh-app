@@ -9,7 +9,8 @@ body{margin:0;font-family:sans-serif;background:#f7f3e8;color:#073b2a;text-align
 header{background:#073b2a;color:white;padding:30px 20px;border-radius:0 0 30px 30px}
 h1{font-size:52px;margin:0;color:#d4af37}
 .card{background:white;margin:18px;padding:22px;border-radius:22px}
-button{width:100%;padding:18px;margin:8px 0;border:0;border-radius:16px;background:#0a5c40;color:white;font-size:20px}
+button,select{width:100%;padding:18px;margin:8px 0;border:0;border-radius:16px;background:#0a5c40;color:white;font-size:20px}
+select{background:#e8f0ec;color:#073b2a;text-align:center}
 .gold{background:#d4af37;color:#073b2a;font-weight:bold}
 #ayah{background:#f7f3e8;border-radius:16px;padding:18px;font-size:28px;line-height:2.2}
 #text{font-size:18px;color:#555;line-height:1.8}
@@ -22,7 +23,12 @@ button{width:100%;padding:18px;margin:8px 0;border:0;border-radius:16px;backgrou
 <body>
 <header><h1>راسخ</h1><p>لتصحيح تسميع القرآن</p></header>
 <div class="card">
-<h2>سورة الفاتحة</h2>
+<select id="surah" onchange="changeSurah()">
+<option value="fatiha">سورة الفاتحة</option>
+<option value="ikhlas">سورة الإخلاص</option>
+<option value="falaq">سورة الفلق</option>
+<option value="nas">سورة الناس</option>
+</select>
 <p>الرواية: قالون</p>
 <div id="ayah"></div>
 <p id="score"></p>
@@ -31,8 +37,15 @@ button{width:100%;padding:18px;margin:8px 0;border:0;border-radius:16px;backgrou
 <button onclick="stop()">⏹️ إيقاف</button>
 </div>
 <script>
-const target="بسم الله الرحمن الرحيم الحمد لله رب العالمين الرحمن الرحيم ملك يوم الدين إياك نعبد وإياك نستعين اهدنا الصراط المستقيم صراط الذين أنعمت عليهم غير المغضوب عليهم ولا الضالين".split(' ');
+const surahs={
+fatiha:"بسم الله الرحمن الرحيم الحمد لله رب العالمين الرحمن الرحيم ملك يوم الدين إياك نعبد وإياك نستعين اهدنا الصراط المستقيم صراط الذين أنعمت عليهم غير المغضوب عليهم ولا الضالين",
+ikhlas:"قل هو الله أحد الله الصمد لم يلد ولم يولد ولم يكن له كفوا أحد",
+falaq:"قل أعوذ برب الفلق من شر ما خلق ومن شر غاسق إذا وقب ومن شر النفاثات في العقد ومن شر حاسد إذا حسد",
+nas:"قل أعوذ برب الناس ملك الناس إله الناس من شر الوسواس الخناس الذي يوسوس في صدور الناس من الجنة والناس"
+};
+let target=surahs.fatiha.split(' ');
 let r,finalText='',listening=false;
+function changeSurah(){stop();finalText='';target=surahs[surah.value].split(' ');text.innerText='اضغط ابدأ وسمّع...';draw()}
 function norm(w){return w.replace(/[ً-ٰٟ]/g,'').replace(/[إأآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ص/g,'س').replace(/ض/g,'د').replace(/ذ/g,'ز').replace(/ث/g,'س').replace(/ظ/g,'ز').replace(/[^؀-ۿ]/g,'').replace(/^ال/,'').replace(/^وال/,'و')}
 function lev(a,b){
 let m=[];
