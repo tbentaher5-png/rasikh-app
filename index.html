@@ -16,6 +16,7 @@ select{background:#e8f0ec;color:#073b2a;text-align:center}
 #q{background:#f7f3e8;border-radius:16px;padding:20px;font-size:26px;line-height:2.2;min-height:110px}
 #type{font-size:20px;font-weight:bold;color:#0a5c40}
 #score{font-size:22px;font-weight:bold}
+#timer{font-size:30px;font-weight:bold;color:#0a5c40}
 #msg{font-size:22px;font-weight:bold;min-height:34px}
 #bar{background:#e8f0ec;border-radius:20px;height:16px;overflow:hidden}
 #fill{background:#d4af37;height:100%;width:0%}
@@ -27,6 +28,7 @@ select{background:#e8f0ec;color:#073b2a;text-align:center}
 <select id="surah" onchange="loadSurah()"></select>
 <p id="score"></p>
 <div id="bar"><div id="fill"></div></div>
+<p id="timer"></p>
 <p id="type"></p>
 <div id="q">⏳ نحملوا في السورة...</div>
 <div id="choices"></div>
@@ -37,12 +39,13 @@ select{background:#e8f0ec;color:#073b2a;text-align:center}
 <script>
 const names=["الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس","هود","يوسف","الرعد","إبراهيم","الحجر","النحل","الإسراء","الكهف","مريم","طه","الأنبياء","الحج","المؤمنون","النور","الفرقان","الشعراء","النمل","القصص","العنكبوت","الروم","لقمان","السجدة","الأحزاب","سبأ","فاطر","يس","الصافات","ص","الزمر","غافر","فصلت","الشورى","الزخرف","الدخان","الجاثية","الأحقاف","محمد","الفتح","الحجرات","ق","الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد","المجادلة","الحشر","الممتحنة","الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم","الملك","القلم","الحاقة","المعارج","نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلات","النبأ","النازعات","عبس","التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد","الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات","القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر","المسد","الإخلاص","الفلق","الناس"];
 names.forEach((n,i)=>{let o=document.createElement('option');o.value=i+1;o.text=(i+1)+'. سورة '+n;surah.appendChild(o)});
-let ayahs=[],right=0,total=0,answer='',locked=false;
+let ayahs=[],right=0,total=0,answer='',locked=false,timerId=null,timeLeft=15;
 const ROUND=10;
 function shuffle(a){return a.sort(()=>Math.random()-.5)}
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
 async function loadSurah(){
-q.innerText='⏳ نحملوا في السورة...';choices.innerHTML='';msg.innerText='';type.innerText='';
+stopTimer();
+q.innerText='⏳ نحملوا في السورة...';choices.innerHTML='';msg.innerText='';type.innerText='';timer.innerText='';
 try{
 let res=await fetch('https://api.alquran.cloud/v1/surah/'+surah.value+'/quran-simple-clean');
 let data=await res.json();
@@ -55,7 +58,29 @@ function updateScore(){
 score.innerText='السؤال '+(Math.min(total+1,ROUND))+' من '+ROUND+' | الصح: '+right;
 fill.style.width=(total/ROUND*100)+'%';
 }
+function stopTimer(){if(timerId)clearInterval(timerId);timerId=null}
+function startTimer(){
+stopTimer();timeLeft=10;showTime();
+timerId=setInterval(()=>{
+timeLeft--;showTime();
+if(timeLeft<=0){stopTimer();timeOut()}
+},1000);
+}
+function showTime(){
+timer.innerText='⏱️ '+timeLeft;
+timer.style.color=timeLeft<=5?'#d32f2f':'#0a5c40';
+}
+function timeOut(){
+if(locked)return;locked=true;total++;
+msg.innerText='⏰ كمل الوقت، الصح: '+answer;msg.style.color='#d32f2f';
+updateScore();showNext();
+}
+function showNext(){
+nextBtn.innerText=total>=ROUND?'شوف النتيجة 🏁':'السؤال اللي بعده ⬅️';
+nextBtn.style.display='block';
+}
 function finish(){
+stopTimer();timer.innerText='';
 type.innerText='🏁 كملت الجولة';
 let stars=right==10?'⭐⭐⭐ ما شاء الله، كاملة':right>=8?'⭐⭐ أحسنت':right>=5?'⭐ كويس، كمل':'💪 حاول مرة ثانية';
 q.innerHTML='نتيجتك النهائية<br><b style="font-size:44px">'+right+' من '+ROUND+'</b><br>'+stars;
@@ -69,12 +94,10 @@ shuffle(list).forEach(c=>{
 let b=document.createElement('button');
 b.className='choice';b.innerText=c;
 b.onclick=()=>{
-if(locked)return;locked=true;total++;
+if(locked)return;locked=true;stopTimer();total++;
 if(c==answer){right++;b.style.background='#0a8a4a';b.style.color='white';msg.innerText='✅ صح، أحسنت';msg.style.color='#0a8a4a'}
 else{b.style.background='#d32f2f';b.style.color='white';msg.innerText='❌ غلط، الصح: '+answer;msg.style.color='#d32f2f'}
-updateScore();
-nextBtn.innerText=total>=ROUND?'شوف النتيجة 🏁':'السؤال اللي بعده ⬅️';
-nextBtn.style.display='block';
+updateScore();showNext();
 };
 choices.appendChild(b);
 });
@@ -99,6 +122,7 @@ q.innerText=ayahs[i];
 answer=ayahs[i+1];
 showChoices([answer,...shuffle(ayahs.filter(a=>a!=answer&&a!=ayahs[i])).slice(0,3)]);
 }
+startTimer();
 }
 loadSurah();
 </script>
