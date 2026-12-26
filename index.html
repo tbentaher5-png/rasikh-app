@@ -64,16 +64,33 @@ return lev(a,b)<=(b.length>=5?2:1);
 }
 function draw(){
 let spoken=(baseText+' '+sessionText).split(/\s+/).map(norm).filter(Boolean);
-let pos=0,html='',good=0;
-target.forEach(w=>{
-let n=norm(w),found=-1;
-for(let i=pos;i<Math.min(pos+6,spoken.length);i++){if(close(spoken[i],n)){found=i;break}}
-if(found>=0){html+='<span class="ok">'+w+'</span> ';pos=found+1;good++}
-else if(pos<spoken.length&&spoken.length-pos>3){html+='<span class="bad">'+w+'</span> '}
-else{html+='<span class="wait">'+(hidden?'•••':w)+'</span> '}
+let T=target.map(norm),n=T.length,m=spoken.length;
+let dp=[],from=[];
+for(let i=0;i<=n;i++){dp[i]=[];from[i]=[];for(let j=0;j<=m;j++){dp[i][j]=-1e9}}
+dp[0][0]=0;
+for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){
+if(dp[i][j]<=-1e8)continue;
+if(i<n&&j<m&&close(spoken[j],T[i])&&dp[i][j]+2>dp[i+1][j+1]){dp[i+1][j+1]=dp[i][j]+2;from[i+1][j+1]=[i,j,'ok']}
+if(i<n&&dp[i][j]-1>dp[i+1][j]){dp[i+1][j]=dp[i][j]-1;from[i+1][j]=[i,j,'skip']}
+if(j<m&&dp[i][j]-1>dp[i][j+1]){dp[i][j+1]=dp[i][j]-1;from[i][j+1]=[i,j,'extra']}
+}
+let bestJ=0;
+for(let j=0;j<=m;j++)if(dp[n][j]>dp[n][bestJ])bestJ=j;
+let state=new Array(n).fill('wait'),i=n,j=bestJ,lastOk=-1;
+while(i>0||j>0){
+let f=from[i][j];if(!f)break;
+if(f[2]=='ok'){state[f[0]]='ok';if(lastOk<0)lastOk=f[0]}
+else if(f[2]=='skip')state[f[0]]='bad';
+i=f[0];j=f[1];
+}
+let html='',good=0;
+target.forEach((w,k)=>{
+if(state[k]=='ok'){html+='<span class="ok">'+w+'</span> ';good++}
+else if(state[k]=='bad'&&k<lastOk)html+='<span class="bad">'+w+'</span> ';
+else html+='<span class="wait">'+(hidden?'•••':w)+'</span> ';
 });
 ayah.innerHTML=html;
-score.innerText=spoken.length?('نتيجتك: '+good+' من '+target.length+' كلمة صح'):'';
+score.innerText=m?('نتيجتك: '+good+' من '+n+' كلمة صح'):'';
 }
 draw();
 function start(){
