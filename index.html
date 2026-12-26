@@ -6,23 +6,33 @@
 <title>راسخ</title>
 <style>
 body{margin:0;font-family:sans-serif;background:#f7f3e8;color:#073b2a;text-align:center}
-header{background:#073b2a;color:white;padding:35px 20px;border-radius:0 0 30px 30px}
+header{background:#073b2a;color:white;padding:30px 20px;border-radius:0 0 30px 30px}
 h1{font-size:52px;margin:0;color:#d4af37}
 .card{background:white;margin:18px;padding:22px;border-radius:22px}
 button{width:100%;padding:18px;margin:8px 0;border:0;border-radius:16px;background:#0a5c40;color:white;font-size:20px}
 .gold{background:#d4af37;color:#073b2a;font-weight:bold}
+#text{min-height:120px;background:#f7f3e8;border-radius:16px;padding:18px;font-size:24px;line-height:2}
 </style>
 </head>
 <body>
 <header><h1>راسخ</h1><p>لتصحيح تسميع القرآن</p></header>
 <div class="card">
-<h2>هدف اليوم: حزب واحد</h2>
+<h2>التسميع</h2>
 <p>الرواية: قالون</p>
-<button class="gold">ابدأ التسميع</button>
-<button>الأسئلة</button>
-<button>الأحكام</button>
-<button>التقارير</button>
-<button>الإعدادات</button>
+<div id="text">اضغط ابدأ وسمّع...</div>
+<button class="gold" onclick="start()">🎙️ ابدأ التسميع</button>
+<button onclick="stop()">⏹️ إيقاف</button>
 </div>
+<script>
+let r;
+function start(){
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR){text.innerText='المتصفح هذا ما يدعمش الميكروفون، جرّب كروم';return}
+r=new SR();r.lang='ar-LY';r.continuous=true;r.interimResults=true;
+r.onresult=e=>{let s='';for(let i=0;i<e.results.length;i++)s+=e.results[i][0].transcript+' ';text.innerText=s};
+r.start();text.innerText='نسمع فيك... سمّع';
+}
+function stop(){if(r)r.stop()}
+</script>
 </body>
 </html>
