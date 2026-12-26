@@ -11,30 +11,50 @@ h1{font-size:52px;margin:0;color:#d4af37}
 .card{background:white;margin:18px;padding:22px;border-radius:22px}
 button{width:100%;padding:18px;margin:8px 0;border:0;border-radius:16px;background:#0a5c40;color:white;font-size:20px}
 .gold{background:#d4af37;color:#073b2a;font-weight:bold}
-#text{min-height:120px;background:#f7f3e8;border-radius:16px;padding:18px;font-size:24px;line-height:2}
+#ayah{background:#f7f3e8;border-radius:16px;padding:18px;font-size:28px;line-height:2.2}
+#text{font-size:18px;color:#555;line-height:1.8}
+.ok{color:#0a8a4a;font-weight:bold}
+.bad{color:#d32f2f;font-weight:bold;text-decoration:underline}
+.wait{color:#999}
 </style>
 </head>
 <body>
 <header><h1>راسخ</h1><p>لتصحيح تسميع القرآن</p></header>
 <div class="card">
-<h2>التسميع</h2>
+<h2>سورة الفاتحة</h2>
 <p>الرواية: قالون</p>
-<div id="text">اضغط ابدأ وسمّع...</div>
+<div id="ayah"></div>
+<p id="text">اضغط ابدأ وسمّع...</p>
 <button class="gold" onclick="start()">🎙️ ابدأ التسميع</button>
 <button onclick="stop()">⏹️ إيقاف</button>
 </div>
 <script>
+const target="بسم الله الرحمن الرحيم الحمد لله رب العالمين الرحمن الرحيم مالك يوم الدين إياك نعبد وإياك نستعين اهدنا الصراط المستقيم صراط الذين أنعمت عليهم غير المغضوب عليهم ولا الضالين".split(' ');
 let r,finalText='',listening=false;
+function norm(w){return w.replace(/[ً-ٰٟ]/g,'').replace(/[إأآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^؀-ۿ]/g,'')}
+function draw(){
+let spoken=finalText.split(/\s+/).map(norm).filter(Boolean);
+let pos=0,html='';
+target.forEach(w=>{
+let n=norm(w),found=-1;
+for(let i=pos;i<Math.min(pos+3,spoken.length);i++){if(spoken[i]==n||spoken[i]==n.replace('مالك','ملك')){found=i;break}}
+if(found>=0){html+='<span class="ok">'+w+'</span> ';pos=found+1}
+else if(pos<spoken.length && spoken.length-pos>2){html+='<span class="bad">'+w+'</span> '}
+else{html+='<span class="wait">'+w+'</span> '}
+});
+ayah.innerHTML=html;
+}
+draw();
 function start(){
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR){text.innerText='المتصفح هذا ما يدعمش الميكروفون، جرّب كروم';return}
-finalText='';listening=true;text.innerText='نسمع فيك... سمّع';
-r=new SR();r.lang='ar-LY';r.continuous=true;r.interimResults=false;
+finalText='';listening=true;text.innerText='نسمع فيك... سمّع';draw();
+r=new SR();r.lang='ar-SA';r.continuous=true;r.interimResults=false;
 r.onresult=e=>{
 for(let i=e.resultIndex;i<e.results.length;i++){
 if(e.results[i].isFinal)finalText+=e.results[i][0].transcript+' ';
 }
-text.innerText=finalText;
+text.innerText='سمعتك تقول: '+finalText;draw();
 };
 r.onend=()=>{if(listening){try{r.start()}catch(e){}}};
 r.onerror=()=>{};
