@@ -17,36 +17,52 @@ select{background:#e8f0ec;color:#073b2a;text-align:center}
 #type{font-size:20px;font-weight:bold;color:#0a5c40}
 #score{font-size:22px;font-weight:bold}
 #msg{font-size:22px;font-weight:bold;min-height:34px}
+#bar{background:#e8f0ec;border-radius:20px;height:16px;overflow:hidden}
+#fill{background:#d4af37;height:100%;width:0%}
 </style>
 </head>
 <body>
 <header><h1>راسخ</h1><p>أسئلة في حفظ القرآن الكريم</p></header>
 <div class="card">
 <select id="surah" onchange="loadSurah()"></select>
-<p id="score">النتيجة: 0 من 0</p>
+<p id="score"></p>
+<div id="bar"><div id="fill"></div></div>
 <p id="type"></p>
 <div id="q">⏳ نحملوا في السورة...</div>
 <div id="choices"></div>
 <p id="msg"></p>
 <button class="gold" id="nextBtn" onclick="newQuestion()" style="display:none">السؤال اللي بعده ⬅️</button>
+<button class="gold" id="againBtn" onclick="restart()" style="display:none">🔄 العب من جديد</button>
 </div>
 <script>
 const names=["الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس","هود","يوسف","الرعد","إبراهيم","الحجر","النحل","الإسراء","الكهف","مريم","طه","الأنبياء","الحج","المؤمنون","النور","الفرقان","الشعراء","النمل","القصص","العنكبوت","الروم","لقمان","السجدة","الأحزاب","سبأ","فاطر","يس","الصافات","ص","الزمر","غافر","فصلت","الشورى","الزخرف","الدخان","الجاثية","الأحقاف","محمد","الفتح","الحجرات","ق","الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد","المجادلة","الحشر","الممتحنة","الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم","الملك","القلم","الحاقة","المعارج","نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلات","النبأ","النازعات","عبس","التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد","الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات","القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر","المسد","الإخلاص","الفلق","الناس"];
 names.forEach((n,i)=>{let o=document.createElement('option');o.value=i+1;o.text=(i+1)+'. سورة '+n;surah.appendChild(o)});
 let ayahs=[],right=0,total=0,answer='',locked=false;
+const ROUND=10;
 function shuffle(a){return a.sort(()=>Math.random()-.5)}
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
 async function loadSurah(){
-right=0;total=0;updateScore();
 q.innerText='⏳ نحملوا في السورة...';choices.innerHTML='';msg.innerText='';type.innerText='';
 try{
 let res=await fetch('https://api.alquran.cloud/v1/surah/'+surah.value+'/quran-simple-clean');
 let data=await res.json();
 ayahs=data.data.ayahs.map(a=>a.text.trim());
-newQuestion();
+restart();
 }catch(e){q.innerText='ما قدرناش نحملوا السورة، تأكد من النت وبدل السورة ورجعها'}
 }
-function updateScore(){score.innerText='النتيجة: '+right+' من '+total}
+function restart(){right=0;total=0;againBtn.style.display='none';newQuestion()}
+function updateScore(){
+score.innerText='السؤال '+(Math.min(total+1,ROUND))+' من '+ROUND+' | الصح: '+right;
+fill.style.width=(total/ROUND*100)+'%';
+}
+function finish(){
+type.innerText='🏁 كملت الجولة';
+let stars=right==10?'⭐⭐⭐ ما شاء الله، كاملة':right>=8?'⭐⭐ أحسنت':right>=5?'⭐ كويس، كمل':'💪 حاول مرة ثانية';
+q.innerHTML='نتيجتك النهائية<br><b style="font-size:44px">'+right+' من '+ROUND+'</b><br>'+stars;
+choices.innerHTML='';msg.innerText='';nextBtn.style.display='none';againBtn.style.display='block';
+score.innerText='الصح: '+right+' من '+ROUND;
+fill.style.width='100%';
+}
 function showChoices(list){
 choices.innerHTML='';
 shuffle(list).forEach(c=>{
@@ -56,14 +72,17 @@ b.onclick=()=>{
 if(locked)return;locked=true;total++;
 if(c==answer){right++;b.style.background='#0a8a4a';b.style.color='white';msg.innerText='✅ صح، أحسنت';msg.style.color='#0a8a4a'}
 else{b.style.background='#d32f2f';b.style.color='white';msg.innerText='❌ غلط، الصح: '+answer;msg.style.color='#d32f2f'}
-updateScore();nextBtn.style.display='block';
+updateScore();
+nextBtn.innerText=total>=ROUND?'شوف النتيجة 🏁':'السؤال اللي بعده ⬅️';
+nextBtn.style.display='block';
 };
 choices.appendChild(b);
 });
 }
 function newQuestion(){
 if(!ayahs.length)return;
-locked=false;msg.innerText='';nextBtn.style.display='none';
+if(total>=ROUND){finish();return}
+locked=false;msg.innerText='';nextBtn.style.display='none';updateScore();
 let allWords=[...new Set(ayahs.join(' ').split(/\s+/).filter(w=>w.length>2))];
 if(Math.random()<.5||ayahs.length<5){
 type.innerText='✏️ أكمل الكلمة الناقصة';
@@ -72,15 +91,13 @@ let idxs=words.map((w,i)=>i).filter(i=>words[i].length>2);
 let idx=pick(idxs);answer=words[idx];
 words[idx]='_____';
 q.innerText=words.join(' ');
-let wrong=shuffle(allWords.filter(w=>w!=answer)).slice(0,3);
-showChoices([answer,...wrong]);
+showChoices([answer,...shuffle(allWords.filter(w=>w!=answer)).slice(0,3)]);
 }else{
 type.innerText='➡️ شن الآية اللي بعدها؟';
 let i=Math.floor(Math.random()*(ayahs.length-1));
 q.innerText=ayahs[i];
 answer=ayahs[i+1];
-let wrong=shuffle(ayahs.filter(a=>a!=answer&&a!=ayahs[i])).slice(0,3);
-showChoices([answer,...wrong]);
+showChoices([answer,...shuffle(ayahs.filter(a=>a!=answer&&a!=ayahs[i])).slice(0,3)]);
 }
 }
 loadSurah();
