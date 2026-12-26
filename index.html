@@ -70,7 +70,7 @@ dp[0][0]=0;
 for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){
 if(dp[i][j]<=-1e8)continue;
 if(i<n&&j<m&&close(spoken[j],T[i])&&dp[i][j]+2>dp[i+1][j+1]){dp[i+1][j+1]=dp[i][j]+2;from[i+1][j+1]=[i,j,'ok']}
-if(i<n&&dp[i][j]-1>dp[i+1][j]){dp[i+1][j]=dp[i][j]-1;from[i+1][j]=[i,j,'skip']}
+if(i<n&&dp[i][j]-3>dp[i+1][j]){dp[i+1][j]=dp[i][j]-3;from[i+1][j]=[i,j,'skip']}
 if(j<m&&dp[i][j]-1>dp[i][j+1]){dp[i][j+1]=dp[i][j]-1;from[i][j+1]=[i,j,'extra']}
 }
 let bestJ=0;
