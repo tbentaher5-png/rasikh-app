@@ -33,12 +33,18 @@ button{width:100%;padding:18px;margin:8px 0;border:0;border-radius:16px;backgrou
 <script>
 const target="بسم الله الرحمن الرحيم الحمد لله رب العالمين الرحمن الرحيم ملك يوم الدين إياك نعبد وإياك نستعين اهدنا الصراط المستقيم صراط الذين أنعمت عليهم غير المغضوب عليهم ولا الضالين".split(' ');
 let r,finalText='',listening=false;
-function norm(w){return w.replace(/[ً-ٰٟ]/g,'').replace(/[إأآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ص/g,'س').replace(/ض/g,'د').replace(/ذ/g,'ز').replace(/ث/g,'س').replace(/ظ/g,'ز').replace(/[^؀-ۿ]/g,'')}
+function norm(w){return w.replace(/[ً-ٰٟ]/g,'').replace(/[إأآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ص/g,'س').replace(/ض/g,'د').replace(/ذ/g,'ز').replace(/ث/g,'س').replace(/ظ/g,'ز').replace(/[^؀-ۿ]/g,'').replace(/^ال/,'').replace(/^وال/,'و')}
+function lev(a,b){
+let m=[];
+for(let i=0;i<=b.length;i++)m[i]=[i];
+for(let j=0;j<=a.length;j++)m[0][j]=j;
+for(let i=1;i<=b.length;i++)for(let j=1;j<=a.length;j++)
+m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[j-1]==b[i-1]?0:1));
+return m[b.length][a.length];
+}
 function close(a,b){
 if(a==b||a=='و'+b||b=='و'+a)return true;
-if(Math.abs(a.length-b.length)>1)return false;
-let d=0;for(let i=0;i<Math.max(a.length,b.length);i++)if(a[i]!=b[i])d++;
-return d<=1;
+return lev(a,b)<=(b.length>=5?2:1);
 }
 function draw(){
 let spoken=finalText.split(/\s+/).map(norm).filter(Boolean);
