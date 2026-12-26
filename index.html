@@ -24,11 +24,11 @@ button{width:100%;padding:18px;margin:8px 0;border:0;border-radius:16px;backgrou
 <button onclick="stop()">⏹️ إيقاف</button>
 </div>
 <script>
-let r,finalText='';
+let r,finalText='',listening=false;
 function start(){
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR){text.innerText='المتصفح هذا ما يدعمش الميكروفون، جرّب كروم';return}
-finalText='';text.innerText='نسمع فيك... سمّع';
+finalText='';listening=true;text.innerText='نسمع فيك... سمّع';
 r=new SR();r.lang='ar-LY';r.continuous=true;r.interimResults=false;
 r.onresult=e=>{
 for(let i=e.resultIndex;i<e.results.length;i++){
@@ -36,9 +36,11 @@ if(e.results[i].isFinal)finalText+=e.results[i][0].transcript+' ';
 }
 text.innerText=finalText;
 };
+r.onend=()=>{if(listening){try{r.start()}catch(e){}}};
+r.onerror=()=>{};
 r.start();
 }
-function stop(){if(r)r.stop()}
+function stop(){listening=false;if(r)r.stop()}
 </script>
 </body>
 </html>
