@@ -13,7 +13,7 @@ button,select{width:100%;padding:18px;margin:8px 0;border:0;border-radius:16px;b
 select{background:#e8f0ec;color:#073b2a;text-align:center}
 .gold{background:#d4af37;color:#073b2a;font-weight:bold}
 #ayah{background:#f7f3e8;border-radius:16px;padding:18px;font-size:28px;line-height:2.2}
-#text{font-size:18px;color:#555;line-height:1.8}
+#text{font-size:20px;color:#555;line-height:1.8;font-weight:bold}
 #score{font-size:24px;font-weight:bold;color:#0a5c40}
 .ok{color:#0a8a4a;font-weight:bold}
 .bad{color:#d32f2f;font-weight:bold;text-decoration:underline}
@@ -46,9 +46,9 @@ falaq:basmala+"قل أعوذ برب الفلق من شر ما خلق ومن شر
 nas:basmala+"قل أعوذ برب الناس ملك الناس إله الناس من شر الوسواس الخناس الذي يوسوس في صدور الناس من الجنة والناس"
 };
 let target=surahs.fatiha.split(' ');
-let r,finalText='',interimText='',listening=false,hidden=false;
+let r,baseText='',sessionText='',listening=false,hidden=false;
 function toggleHide(){hidden=!hidden;hideBtn.innerText=hidden?'👀 إظهار النص':'🙈 إخفاء النص';draw()}
-function changeSurah(){stop();finalText='';interimText='';target=surahs[surah.value].split(' ');text.innerText='اضغط ابدأ وسمّع...';draw()}
+function changeSurah(){stop();baseText='';sessionText='';target=surahs[surah.value].split(' ');text.innerText='اضغط ابدأ وسمّع...';draw()}
 function norm(w){return w.replace(/[ً-ٰٟ]/g,'').replace(/[إأآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ص/g,'س').replace(/ض/g,'د').replace(/ذ/g,'ز').replace(/ث/g,'س').replace(/ظ/g,'ز').replace(/[^؀-ۿ]/g,'').replace(/^ال/,'').replace(/^وال/,'و')}
 function lev(a,b){
 let m=[];
@@ -63,13 +63,13 @@ if(a==b||a=='و'+b||b=='و'+a)return true;
 return lev(a,b)<=(b.length>=5?2:1);
 }
 function draw(){
-let spoken=(finalText+' '+interimText).split(/\s+/).map(norm).filter(Boolean);
+let spoken=(baseText+' '+sessionText).split(/\s+/).map(norm).filter(Boolean);
 let pos=0,html='',good=0;
 target.forEach(w=>{
 let n=norm(w),found=-1;
-for(let i=pos;i<Math.min(pos+3,spoken.length);i++){if(close(spoken[i],n)){found=i;break}}
+for(let i=pos;i<Math.min(pos+6,spoken.length);i++){if(close(spoken[i],n)){found=i;break}}
 if(found>=0){html+='<span class="ok">'+w+'</span> ';pos=found+1;good++}
-else if(pos<spoken.length&&spoken.length-pos>2){html+='<span class="bad">'+w+'</span> '}
+else if(pos<spoken.length&&spoken.length-pos>3){html+='<span class="bad">'+w+'</span> '}
 else{html+='<span class="wait">'+(hidden?'•••':w)+'</span> '}
 });
 ayah.innerHTML=html;
@@ -79,17 +79,18 @@ draw();
 function start(){
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR){text.innerText='المتصفح هذا ما يدعمش الميكروفون، جرّب كروم';return}
-finalText='';interimText='';listening=true;text.innerText='نسمع فيك... سمّع';draw();
+baseText='';sessionText='';listening=true;text.innerText='⏳ استنى شوية...';draw();
 r=new SR();r.lang='ar-SA';r.continuous=true;r.interimResults=true;
+r.onstart=()=>{text.innerText='✅ توا سمّع'};
 r.onresult=e=>{
-interimText='';
-for(let i=e.resultIndex;i<e.results.length;i++){
-if(e.results[i].isFinal)finalText+=e.results[i][0].transcript+' ';
-else interimText+=e.results[i][0].transcript+' ';
-}
-text.innerText=hidden?'نسمع فيك... كمل':('سمعتك تقول: '+finalText+interimText);draw();
+sessionText='';
+for(let i=0;i<e.results.length;i++)sessionText+=e.results[i][0].transcript+' ';
+if(!hidden)text.innerText='سمعتك تقول: '+baseText+sessionText;
+draw();
 };
-r.onend=()=>{if(listening){try{r.start()}catch(e){}}};
+r.onend=()=>{
+if(listening){baseText+=sessionText+' ';sessionText='';try{r.start()}catch(e){}}
+};
 r.onerror=()=>{};
 r.start();
 }
