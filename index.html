@@ -99,8 +99,7 @@ baseText='';sessionText='';listening=true;text.innerText='⏳ استنى شوي�
 r=new SR();r.lang='ar-SA';r.continuous=true;r.interimResults=true;
 r.onstart=()=>{text.innerText='✅ توا سمّع'};
 r.onresult=e=>{
-sessionText='';
-for(let i=0;i<e.results.length;i++)sessionText+=e.results[i][0].transcript+' ';
+sessionText=e.results[e.results.length-1][0].transcript+' ';
 if(!hidden)text.innerText='سمعتك تقول: '+baseText+sessionText;
 draw();
 };
@@ -114,4 +113,4 @@ function stop(){listening=false;if(r)r.stop()}
 loadSurah();
 </script>
 </body>
-</html>
+</html>io
