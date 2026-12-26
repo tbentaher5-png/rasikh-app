@@ -12,103 +12,77 @@ h1{font-size:52px;margin:0;color:#d4af37}
 button,select{width:100%;padding:18px;margin:8px 0;border:0;border-radius:16px;background:#0a5c40;color:white;font-size:20px}
 select{background:#e8f0ec;color:#073b2a;text-align:center}
 .gold{background:#d4af37;color:#073b2a;font-weight:bold}
-#ayah{background:#f7f3e8;border-radius:16px;padding:18px;font-size:27px;line-height:2.3;min-height:120px}
-#text{font-size:19px;color:#555;line-height:1.8;font-weight:bold;word-break:break-word}
-#score{font-size:24px;font-weight:bold;color:#0a5c40}
-.ok{color:#0a8a4a;font-weight:bold}
-.bad{color:#d32f2f;font-weight:bold;text-decoration:underline}
-.wait{color:#999}
+.choice{background:#e8f0ec;color:#073b2a}
+#q{background:#f7f3e8;border-radius:16px;padding:20px;font-size:26px;line-height:2.2;min-height:110px}
+#type{font-size:20px;font-weight:bold;color:#0a5c40}
+#score{font-size:22px;font-weight:bold}
+#msg{font-size:22px;font-weight:bold;min-height:34px}
 </style>
 </head>
 <body>
-<header><h1>راسخ</h1><p>لتصحيح تسميع القرآن الكريم</p></header>
+<header><h1>راسخ</h1><p>أسئلة في حفظ القرآن الكريم</p></header>
 <div class="card">
 <select id="surah" onchange="loadSurah()"></select>
-<div id="ayah">⏳ نحملوا في السورة...</div>
-<p id="score"></p>
-<p id="text">اضغط ابدأ وسمّع...</p>
-<button id="hideBtn" onclick="toggleHide()">🙈 إخفاء النص</button>
-<button class="gold" onclick="start()">🎙️ ابدأ التسميع</button>
-<button onclick="stop()">⏹️ إيقاف</button>
+<p id="score">النتيجة: 0 من 0</p>
+<p id="type"></p>
+<div id="q">⏳ نحملوا في السورة...</div>
+<div id="choices"></div>
+<p id="msg"></p>
+<button class="gold" id="nextBtn" onclick="newQuestion()" style="display:none">السؤال اللي بعده ⬅️</button>
 </div>
 <script>
 const names=["الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس","هود","يوسف","الرعد","إبراهيم","الحجر","النحل","الإسراء","الكهف","مريم","طه","الأنبياء","الحج","المؤمنون","النور","الفرقان","الشعراء","النمل","القصص","العنكبوت","الروم","لقمان","السجدة","الأحزاب","سبأ","فاطر","يس","الصافات","ص","الزمر","غافر","فصلت","الشورى","الزخرف","الدخان","الجاثية","الأحقاف","محمد","الفتح","الحجرات","ق","الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد","المجادلة","الحشر","الممتحنة","الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم","الملك","القلم","الحاقة","المعارج","نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلات","النبأ","النازعات","عبس","التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد","الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات","القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر","المسد","الإخلاص","الفلق","الناس"];
 names.forEach((n,i)=>{let o=document.createElement('option');o.value=i+1;o.text=(i+1)+'. سورة '+n;surah.appendChild(o)});
-let target=[],r,baseText='',sessionText='',listening=false,hidden=false,started=false;
-function toggleHide(){hidden=!hidden;hideBtn.innerText=hidden?'👀 إظهار النص':'🙈 إخفاء النص';draw()}
+let ayahs=[],right=0,total=0,answer='',locked=false;
+function shuffle(a){return a.sort(()=>Math.random()-.5)}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
 async function loadSurah(){
-stop();baseText='';sessionText='';target=[];
-ayah.innerText='⏳ نحملوا في السورة...';score.innerText='';text.innerText='اضغط ابدأ وسمّع...';
+right=0;total=0;updateScore();
+q.innerText='⏳ نحملوا في السورة...';choices.innerHTML='';msg.innerText='';type.innerText='';
 try{
 let res=await fetch('https://api.alquran.cloud/v1/surah/'+surah.value+'/quran-simple-clean');
 let data=await res.json();
-target=data.data.ayahs.map(a=>a.text).join(' ').split(/\s+/).filter(Boolean);
-draw();
-}catch(e){ayah.innerText='ما قدرناش نحملوا السورة، تأكد من النت وبدل السورة ورجعها'}
+ayahs=data.data.ayahs.map(a=>a.text.trim());
+newQuestion();
+}catch(e){q.innerText='ما قدرناش نحملوا السورة، تأكد من النت وبدل السورة ورجعها'}
 }
-function norm(w){return w.replace(/[ً-ٰٟۖ-ۭ]/g,'').replace(/[إأآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ص/g,'س').replace(/ض/g,'د').replace(/ذ/g,'ز').replace(/ث/g,'س').replace(/ظ/g,'ز').replace(/[^؀-ۿ]/g,'').replace(/^ال/,'').replace(/^وال/,'و')}
-function lev(a,b){
-let m=[];
-for(let i=0;i<=b.length;i++)m[i]=[i];
-for(let j=0;j<=a.length;j++)m[0][j]=j;
-for(let i=1;i<=b.length;i++)for(let j=1;j<=a.length;j++)
-m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[j-1]==b[i-1]?0:1));
-return m[b.length][a.length];
-}
-function close(a,b){
-if(a==b||a=='و'+b||b=='و'+a)return true;
-return lev(a,b)<=(b.length>=5?2:1);
-}
-function draw(){
-if(!target.length)return;
-let spoken=(baseText+' '+sessionText).split(/\s+/).map(norm).filter(Boolean);
-let T=target.map(norm),n=T.length,m=spoken.length;
-let dp=[],from=[];
-for(let i=0;i<=n;i++){dp[i]=[];from[i]=[];for(let j=0;j<=m;j++)dp[i][j]=-1e9}
-dp[0][0]=0;
-for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){
-if(dp[i][j]<=-1e8)continue;
-if(i<n&&j<m&&close(spoken[j],T[i])&&dp[i][j]+2-i/1000>dp[i+1][j+1]){dp[i+1][j+1]=dp[i][j]+2-i/1000;from[i+1][j+1]=[i,j,'ok']}
-if(i<n&&dp[i][j]-3>dp[i+1][j]){dp[i+1][j]=dp[i][j]-3;from[i+1][j]=[i,j,'skip']}
-if(j<m&&dp[i][j]-1>dp[i][j+1]){dp[i][j+1]=dp[i][j]-1;from[i][j+1]=[i,j,'extra']}
-}
-let bestJ=0;
-for(let j=0;j<=m;j++)if(dp[n][j]>dp[n][bestJ])bestJ=j;
-let state=new Array(n).fill('wait'),i=n,j=bestJ,lastOk=-1;
-while(i>0||j>0){
-let f=from[i][j];if(!f)break;
-if(f[2]=='ok'){state[f[0]]='ok';if(lastOk<0)lastOk=f[0]}
-else if(f[2]=='skip')state[f[0]]='bad';
-i=f[0];j=f[1];
-}
-let html='',good=0;
-target.forEach((w,k)=>{
-if(state[k]=='ok'){html+='<span class="ok">'+w+'</span> ';good++}
-else if(state[k]=='bad'&&k<lastOk)html+='<span class="bad">'+w+'</span> ';
-else html+='<span class="wait">'+(hidden?'•••':w)+'</span> ';
+function updateScore(){score.innerText='النتيجة: '+right+' من '+total}
+function showChoices(list){
+choices.innerHTML='';
+shuffle(list).forEach(c=>{
+let b=document.createElement('button');
+b.className='choice';b.innerText=c;
+b.onclick=()=>{
+if(locked)return;locked=true;total++;
+if(c==answer){right++;b.style.background='#0a8a4a';b.style.color='white';msg.innerText='✅ صح، أحسنت';msg.style.color='#0a8a4a'}
+else{b.style.background='#d32f2f';b.style.color='white';msg.innerText='❌ غلط، الصح: '+answer;msg.style.color='#d32f2f'}
+updateScore();nextBtn.style.display='block';
+};
+choices.appendChild(b);
 });
-ayah.innerHTML=html;
-score.innerText=m?('نتيجتك: '+good+' من '+n+' كلمة صح'):'';
 }
-function start(){
-if(!target.length){text.innerText='استنى السورة تحمل قبل';return}
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(!SR){text.innerText='المتصفح هذا ما يدعمش الميكروفون، جرّب كروم';return}
-baseText='';sessionText='';listening=true;started=false;text.innerText='⏳ استنى شوية...';draw();
-r=new SR();r.lang='ar-SA';r.continuous=true;r.interimResults=true;
-r.onstart=()=>{if(!started){started=true;text.innerText='✅ توا سمّع'}};
-r.onresult=e=>{
-sessionText=e.results[e.results.length-1][0].transcript+' ';
-if(!hidden)text.innerText='سمعتك تقول: '+baseText+sessionText;
-draw();
-};
-r.onend=()=>{
-if(listening){baseText+=sessionText+' ';sessionText='';try{r.start()}catch(e){}}
-};
-r.onerror=()=>{};
-r.start();
+function newQuestion(){
+if(!ayahs.length)return;
+locked=false;msg.innerText='';nextBtn.style.display='none';
+let allWords=[...new Set(ayahs.join(' ').split(/\s+/).filter(w=>w.length>2))];
+if(Math.random()<.5||ayahs.length<5){
+type.innerText='✏️ أكمل الكلمة الناقصة';
+let ayah=pick(ayahs),words=ayah.split(/\s+/);
+let idxs=words.map((w,i)=>i).filter(i=>words[i].length>2);
+let idx=pick(idxs);answer=words[idx];
+words[idx]='_____';
+q.innerText=words.join(' ');
+let wrong=shuffle(allWords.filter(w=>w!=answer)).slice(0,3);
+showChoices([answer,...wrong]);
+}else{
+type.innerText='➡️ شن الآية اللي بعدها؟';
+let i=Math.floor(Math.random()*(ayahs.length-1));
+q.innerText=ayahs[i];
+answer=ayahs[i+1];
+let wrong=shuffle(ayahs.filter(a=>a!=answer&&a!=ayahs[i])).slice(0,3);
+showChoices([answer,...wrong]);
 }
-function stop(){listening=false;if(r)r.stop()}
+}
 loadSurah();
 </script>
 </body>
